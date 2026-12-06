@@ -1,0 +1,41 @@
+# CPU smoke test: tiny model, no quantization, a few steps. Checks the plumbing,
+# not model quality. Run: lora-data/-train/-merge/-benchmark --config configs/smoke.yaml
+
+_base_: default.yaml
+
+data:
+  processed_dir: data/smoke
+  max_samples: 120
+  eval_size: 16
+  test_size: 16
+
+model:
+  base_model: HuggingFaceTB/SmolLM2-135M-Instruct
+  max_seq_len: 256
+
+quantization:
+  load_in_4bit: false
+
+lora:
+  r: 8
+  alpha: 16
+
+train:
+  output_dir: outputs/smoke/adapter
+  max_steps: 6
+  batch_size: 2
+  grad_accum: 1
+  warmup_steps: 0
+  logging_steps: 2
+  eval_steps: 3
+  save_steps: 3
+
+wandb:
+  enabled: false
+
+benchmark:
+  merged_dir: outputs/smoke/merged
+  results_dir: outputs/smoke/benchmark
+  num_samples: 4
+  max_new_tokens: 24
+  batch_size: 2

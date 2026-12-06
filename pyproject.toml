@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lora-pipeline"
+version = "0.1.0"
+description = "End-to-end QLoRA fine-tuning pipeline: dataset, 4-bit loading, LoRA, W&B tracking, merge and benchmark."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "torch>=2.3",
+    "transformers>=5.0",
+    "peft>=0.17",
+    "datasets>=3.0",
+    "accelerate>=1.0",
+    "wandb>=0.18",
+    "pyyaml>=6.0",
+    # bitsandbytes 4-bit needs a CUDA GPU; skipped where it cannot work.
+    "bitsandbytes>=0.45; platform_system != 'Darwin'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+lora-data = "lora_pipeline.data:main"
+lora-train = "lora_pipeline.train:main"
+lora-merge = "lora_pipeline.merge:main"
+lora-benchmark = "lora_pipeline.benchmark:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

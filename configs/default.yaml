@@ -1,0 +1,56 @@
+# Default run: text-to-SQL on a ~1.5B model. Fits a free Colab T4 (16 GB) in 4-bit.
+
+data:
+  source: b-mc2/sql-create-context     # Hugging Face dataset id
+  processed_dir: data/processed
+  max_samples: 12000                   # rows kept after cleaning (null = all)
+  eval_size: 500                       # used for eval loss during training
+  test_size: 500                       # never seen in training; used by the benchmark
+  seed: 42
+  min_question_chars: 10
+  max_chars: 1500                      # question + schema + answer
+  system_prompt: >-
+    You are a text-to-SQL assistant. Given a database schema and a question,
+    reply with a single SQL query and nothing else.
+
+model:
+  base_model: Qwen/Qwen2.5-1.5B-Instruct
+  max_seq_len: 512
+
+quantization:
+  load_in_4bit: true                   # requires a CUDA GPU
+  quant_type: nf4
+  double_quant: true
+
+lora:
+  r: 16
+  alpha: 32                            # effective scale = alpha / r
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  use_rslora: false
+
+train:
+  output_dir: outputs/adapter
+  epochs: 1
+  max_steps: -1                        # > 0 overrides epochs
+  learning_rate: 2.0e-4
+  batch_size: 8
+  grad_accum: 2
+  warmup_steps: 0.03                   # float < 1 = fraction of total steps
+  weight_decay: 0.0
+  logging_steps: 10
+  eval_steps: 100
+  save_steps: 100
+  seed: 42
+
+wandb:
+  enabled: true
+  project: lora-finetuning-pipeline
+  run_name: null
+
+benchmark:
+  merged_dir: outputs/merged
+  results_dir: outputs/benchmark
+  num_samples: 200                     # test rows used for generation metrics
+  max_new_tokens: 128
+  batch_size: 8
