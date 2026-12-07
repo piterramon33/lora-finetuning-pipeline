@@ -122,6 +122,20 @@ def to_markdown(results: dict, n: int) -> str:
     return "\n".join(lines) + "\n"
 
 
+def log_to_wandb(cfg: Config, metrics: dict, samples: list[dict]) -> None:
+    """Record the benchmark as its own W&B run: summary metrics plus a samples table."""
+    import wandb
+
+    run = wandb.init(project=cfg.wandb.project, job_type="benchmark", config=cfg.to_dict())
+    for name in ("base", "merged"):
+        run.summary.update({f"{name}/{k}": v for k, v in metrics[name].items()})
+    wb_table = wandb.Table(columns=["instruction", "reference", "base", "merged"])
+    for s in samples[:50]:
+        wb_table.add_data(s["instruction"], s["reference"], s["base"], s["merged"])
+    run.log({"benchmark/samples": wb_table})
+    run.finish()
+
+
 def benchmark(cfg: Config) -> dict:
     merged_dir = Path(cfg.benchmark.merged_dir)
     if not (merged_dir / "config.json").exists():
@@ -157,19 +171,9 @@ def benchmark(cfg: Config) -> dict:
     table = to_markdown(results, len(rows))
     (out_dir / "results.md").write_text(table, encoding="utf-8")
 
-    if cfg.wandb.enabled:
-        import wandb
-
-        run = wandb.init(project=cfg.wandb.project, job_type="benchmark", config=cfg.to_dict())
-        for name in ("base", "merged"):
-            run.summary.update({f"{name}/{k}": v for k, v in metrics[name].items()})
-        wb_table = wandb.Table(columns=["instruction", "reference", "base", "merged"])
-        for s in samples[:50]:
-            wb_table.add_data(s["instruction"], s["reference"], s["base"], s["merged"])
-        run.log({"benchmark/samples": wb_table})
-        run.finish()
-
     print(table)
+    if cfg.wandb.enabled:
+        log_to_wandb(cfg, metrics, samples)
     return metrics
 
 
