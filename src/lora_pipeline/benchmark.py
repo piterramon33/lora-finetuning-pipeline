@@ -33,7 +33,8 @@ def normalize_sql(sql: str) -> str:
     fenced = re.search(r"```(?:sql)?\s*(.*?)(?:```|$)", sql, flags=re.IGNORECASE | re.DOTALL)
     if fenced:
         sql = fenced.group(1)
-    sql = sql.split(";")[0]
+    # Drop any explanation the model appended after the query.
+    sql = sql.strip().split("\n\n")[0].split(";")[0]
     sql = sql.replace('"', "'")
     return _WS.sub(" ", sql).strip().lower()
 
