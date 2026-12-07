@@ -84,6 +84,28 @@ lora-merge --config configs/smoke.yaml
 lora-benchmark --config configs/smoke.yaml
 ```
 
+### Compare ranks
+
+```bash
+lora-sweep --ranks 8 16 32            # alpha = 2 x rank by default (--alpha-ratio)
+```
+
+Trains one adapter per rank into `outputs/sweep/r<rank>/` and writes
+`outputs/sweep/summary.md` with trainable parameters, train loss and eval loss for each.
+With W&B on, the runs are named `sweep-r<rank>-a<alpha>` so the curves can be overlaid.
+To benchmark the winner, set that rank in the config and run the normal steps.
+
+### Publish the adapter
+
+```bash
+export HF_TOKEN=...                   # a token with write access
+lora-push --repo-id your-username/qwen-text-to-sql-lora   # add --private to hide it
+```
+
+Uploads the adapter (not the checkpoints or the merged model) to the Hugging Face Hub
+with a model card generated from the run: base model, LoRA settings, final losses and,
+if the benchmark has been run, the base-vs-fine-tuned table.
+
 ## Design notes
 
 - **Rank and alpha.** The adapter update is scaled by `alpha / r`, so the default
@@ -113,7 +135,8 @@ No full GPU training run is published in this repo yet. The pipeline has been ru
 to end on CPU with the smoke config (data, train, merge, benchmark). W&B logging has
 been exercised in offline mode (`WANDB_MODE=offline`) for both training and the
 benchmark, but never uploaded to wandb.ai. 4-bit bitsandbytes loading needs a CUDA GPU
-and has not been executed, and the Colab notebook has not been run on Colab yet.
+and has not been executed, the Colab notebook has not been run on Colab yet, and
+`lora-push` has never uploaded to the Hub (only its model card is tested).
 After you run the pipeline,
 `outputs/benchmark/results.md` holds the base-vs-fine-tuned table and the W&B project
 holds the loss curves.

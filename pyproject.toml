@@ -29,6 +29,8 @@ lora-data = "lora_pipeline.data:main"
 lora-train = "lora_pipeline.train:main"
 lora-merge = "lora_pipeline.merge:main"
 lora-benchmark = "lora_pipeline.benchmark:main"
+lora-sweep = "lora_pipeline.sweep:main"
+lora-push = "lora_pipeline.hub:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
