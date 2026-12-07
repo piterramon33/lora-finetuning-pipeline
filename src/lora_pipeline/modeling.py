@@ -13,10 +13,11 @@ IGNORE_INDEX = -100
 
 
 def compute_dtype() -> torch.dtype:
-    """Half precision on GPU (bf16 when supported), float32 on CPU."""
+    """Half precision on GPU (bf16 only when native, e.g. not on a T4), float32 on CPU."""
     if not torch.cuda.is_available():
         return torch.float32
-    return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    native_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+    return torch.bfloat16 if native_bf16 else torch.float16
 
 
 def load_tokenizer(name_or_path: str):

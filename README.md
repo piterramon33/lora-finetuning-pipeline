@@ -48,8 +48,14 @@ lora-merge       # 05
 lora-benchmark   # 05
 ```
 
-In Colab, prefix the commands with `!` and set the key with
-`import os; os.environ["WANDB_API_KEY"] = ...` (or Colab secrets).
+### Colab
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/piterramon33/lora-finetuning-pipeline/blob/main/notebooks/lora_finetuning_colab.ipynb)
+
+[notebooks/lora_finetuning_colab.ipynb](notebooks/lora_finetuning_colab.ipynb) runs all
+five steps on a Colab GPU: it installs the repo, reads your W&B key from Colab secrets
+(or runs without tracking), lets you set rank, alpha and run length in one cell, then
+shows the benchmark table and downloads the adapter.
 
 Outputs (all git-ignored):
 
@@ -97,7 +103,8 @@ No full GPU training run is published in this repo yet. The pipeline has been ru
 to end on CPU with the smoke config (data, train, merge, benchmark). W&B logging has
 been exercised in offline mode (`WANDB_MODE=offline`) for both training and the
 benchmark, but never uploaded to wandb.ai. 4-bit bitsandbytes loading needs a CUDA GPU
-and has not been executed. After you run the pipeline,
+and has not been executed, and the Colab notebook has not been run on Colab yet.
+After you run the pipeline,
 `outputs/benchmark/results.md` holds the base-vs-fine-tuned table and the W&B project
 holds the loss curves.
 

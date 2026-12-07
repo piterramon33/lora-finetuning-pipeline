@@ -11,7 +11,14 @@ from transformers import Trainer, TrainerCallback, TrainingArguments
 
 from .config import Config, config_from_cli
 from .data import read_split
-from .modeling import Collator, attach_lora, encode_example, load_base_model, load_tokenizer
+from .modeling import (
+    Collator,
+    attach_lora,
+    compute_dtype,
+    encode_example,
+    load_base_model,
+    load_tokenizer,
+)
 
 
 class PerplexityCallback(TrainerCallback):
@@ -54,7 +61,7 @@ def train(cfg: Config) -> dict:
         )
 
     on_gpu = torch.cuda.is_available()
-    bf16 = on_gpu and torch.cuda.is_bf16_supported()
+    bf16 = compute_dtype() == torch.bfloat16
     args = TrainingArguments(
         output_dir=cfg.train.output_dir,
         num_train_epochs=cfg.train.epochs,
