@@ -93,7 +93,9 @@ lora-benchmark --config configs/smoke.yaml
 
 ## Results
 
-No full training run is published in this repo yet. After you run the pipeline,
+No full GPU training run is published in this repo yet. The pipeline has been run end
+to end on CPU with the smoke config (data, train, merge, benchmark); the 4-bit
+bitsandbytes path needs a CUDA GPU and has not been executed. After you run the pipeline,
 `outputs/benchmark/results.md` holds the base-vs-fine-tuned table and the W&B project
 holds the loss curves.
 

@@ -62,6 +62,7 @@ def test_normalize_sql_and_exact_match():
     assert normalize_sql('```sql\nSELECT  a FROM t WHERE b = "x";\n```') == (
         "select a from t where b = 'x'"
     )
+    assert normalize_sql("Here is the query:\n\n```sql\nSELECT a FROM t") == "select a from t"
     assert exact_match(["select a from t", "select b from t"], ["SELECT a FROM t;", "SELECT c FROM t"]) == 0.5
 
 

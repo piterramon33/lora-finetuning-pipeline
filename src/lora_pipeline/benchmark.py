@@ -29,8 +29,10 @@ _WS = re.compile(r"\s+")
 
 def normalize_sql(sql: str) -> str:
     """Case-, whitespace- and quote-insensitive form used for exact match."""
-    sql = sql.strip()
-    sql = re.sub(r"^```(?:sql)?|```$", "", sql, flags=re.IGNORECASE).strip()
+    # If the model wrapped the query in a code fence (possibly after prose), score the fenced part.
+    fenced = re.search(r"```(?:sql)?\s*(.*?)(?:```|$)", sql, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        sql = fenced.group(1)
     sql = sql.split(";")[0]
     sql = sql.replace('"', "'")
     return _WS.sub(" ", sql).strip().lower()
