@@ -1,5 +1,7 @@
 # LoRA Fine-Tuning Pipeline
 
+[![tests](https://github.com/piterramon33/lora-finetuning-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/piterramon33/lora-finetuning-pipeline/actions/workflows/tests.yml)
+
 An end-to-end QLoRA pipeline: build a clean instruction dataset, load a base model in
 4-bit, train LoRA adapters while tracking metrics in Weights & Biases, merge the
 adapters, and benchmark the result against the base model.
@@ -26,7 +28,7 @@ hyperparameter live in [configs/default.yaml](configs/default.yaml).
 | 03 | | [modeling.py](src/lora_pipeline/modeling.py) `attach_lora` | `prepare_model_for_kbit_training`, then a PEFT `LoraConfig` with the configured rank and alpha. |
 | 04 | | [train.py](src/lora_pipeline/train.py) | Trains with the HF `Trainer`. Loss is computed on the response tokens only. Train loss, eval loss, eval perplexity, learning rate and the full config go to W&B. |
 | 05 | `lora-merge` | [merge.py](src/lora_pipeline/merge.py) | Reloads the base unquantized, applies the adapter and calls `merge_and_unload()`. |
-| 05 | `lora-benchmark` | [benchmark.py](src/lora_pipeline/benchmark.py) | Scores base and merged models on the held-out test split: exact match, loss, perplexity, tokens/second. |
+| 05 | `lora-benchmark` | [benchmark.py](src/lora_pipeline/benchmark.py) | Scores base and merged models on the held-out test split: execution match, exact match, valid-SQL rate, loss, perplexity, tokens/second. |
 
 Every command takes `--config path/to.yaml` (default `configs/default.yaml`).
 
@@ -94,6 +96,14 @@ lora-benchmark --config configs/smoke.yaml
 - **Fair benchmark.** Base and merged models are loaded at the same precision with the
   same greedy decoding, so the comparison isolates the fine-tune from quantization.
 - **Merging.** The adapter is merged into unquantized weights, not the 4-bit ones.
+- **Execution match is the headline metric.** The dataset has schemas but no rows, so
+  [sql_exec.py](src/lora_pipeline/sql_exec.py) builds four small SQLite databases per
+  example, seeded with the literals from the queries, and counts a prediction as correct
+  when it returns the same rows as the reference on all of them. Examples whose
+  reference fails on SQLite or never returns a row are left out (`execution_scored` in
+  `metrics.json` is how many were counted). Model output runs read-only and with a step
+  limit. It is an approximation: a wrong query can occasionally agree with the
+  reference on synthetic data.
 - **Exact match is strict.** It compares normalized SQL strings, so an equivalent query
   written differently counts as a miss. Treat it as a lower bound.
 

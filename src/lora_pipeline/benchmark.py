@@ -4,8 +4,9 @@ Both models are loaded at the same precision and scored on the same held-out
 test rows with the same greedy decoding settings, so the only difference
 between the two columns is the fine-tune.
 
-Metrics: test loss / perplexity on the reference SQL, exact match of the
-generated SQL (after normalization), and generation throughput.
+Metrics: execution match (same rows as the reference query on a synthetic
+SQLite database, see sql_exec.py), exact match of the normalized SQL, share of
+outputs that are valid SQL, test loss / perplexity, and generation throughput.
 """
 
 from __future__ import annotations
@@ -23,20 +24,14 @@ from transformers import AutoModelForCausalLM
 from .config import Config, config_from_cli
 from .data import read_split
 from .modeling import Collator, compute_dtype, encode_example, load_tokenizer, prompt_text
+from .sql_exec import execution_scores, extract_sql
 
 _WS = re.compile(r"\s+")
 
 
 def normalize_sql(sql: str) -> str:
     """Case-, whitespace- and quote-insensitive form used for exact match."""
-    # If the model wrapped the query in a code fence (possibly after prose), score the fenced part.
-    fenced = re.search(r"```(?:sql)?\s*(.*?)(?:```|$)", sql, flags=re.IGNORECASE | re.DOTALL)
-    if fenced:
-        sql = fenced.group(1)
-    # Drop any explanation the model appended after the query.
-    sql = sql.strip().split("\n\n")[0].split(";")[0]
-    sql = sql.replace('"', "'")
-    return _WS.sub(" ", sql).strip().lower()
+    return _WS.sub(" ", extract_sql(sql).replace('"', "'")).strip().lower()
 
 
 def exact_match(predictions: list[str], references: list[str]) -> float:
@@ -104,6 +99,7 @@ def evaluate_model(model_path: str, rows: list[dict], cfg: Config) -> dict:
         "loss": loss,
         "perplexity": math.exp(min(loss, 20)),
         "exact_match": exact_match(predictions, [r["response"] for r in rows]),
+        **execution_scores(predictions, rows),
         "tokens_per_second": new_tokens / seconds if seconds else 0.0,
         "predictions": predictions,
     }
@@ -114,7 +110,9 @@ def to_markdown(results: dict, n: int) -> str:
     lines = [
         f"| Metric ({n} held-out test rows) | Base | Fine-tuned (merged) |",
         "|---|---|---|",
+        f"| Execution match | {base['execution_match']:.1%} | {tuned['execution_match']:.1%} |",
         f"| Exact match | {base['exact_match']:.1%} | {tuned['exact_match']:.1%} |",
+        f"| Valid SQL | {base['valid_sql']:.1%} | {tuned['valid_sql']:.1%} |",
         f"| Test loss | {base['loss']:.4f} | {tuned['loss']:.4f} |",
         f"| Perplexity | {base['perplexity']:.3f} | {tuned['perplexity']:.3f} |",
         f"| Tokens / second | {base['tokens_per_second']:.1f} | {tuned['tokens_per_second']:.1f} |",
