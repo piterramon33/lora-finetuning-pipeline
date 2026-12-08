@@ -131,15 +131,39 @@ if the benchmark has been run, the base-vs-fine-tuned table.
 
 ## Results
 
-No full GPU training run is published in this repo yet. The pipeline has been run end
-to end on CPU with the smoke config (data, train, merge, benchmark). W&B logging has
-been exercised in offline mode (`WANDB_MODE=offline`) for both training and the
-benchmark, but never uploaded to wandb.ai. 4-bit bitsandbytes loading needs a CUDA GPU
-and has not been executed, the Colab notebook has not been run on Colab yet, and
-`lora-push` has never uploaded to the Hub (only its model card is tested).
-After you run the pipeline,
-`outputs/benchmark/results.md` holds the base-vs-fine-tuned table and the W&B project
-holds the loss curves.
+One run of the [Colab notebook](notebooks/lora_finetuning_colab.ipynb) on a Tesla T4
+(16 GB) with the notebook's default settings: `Qwen/Qwen2.5-1.5B-Instruct` in 4-bit,
+`r=16`, `alpha=32`, 12,000 cleaned rows, 1 epoch (688 optimizer steps, batch 8 x
+gradient accumulation 2), about 32 minutes of training.
+
+| Metric (200 held-out test rows) | Base | Fine-tuned (merged) |
+|---|---|---|
+| Execution match | 52.4% | 79.3% |
+| Exact match | 48.0% | 72.0% |
+| Valid SQL | 96.3% | 97.9% |
+| Test loss | 0.3100 | 0.0452 |
+| Perplexity | 1.363 | 1.046 |
+| Tokens / second | 107.1 | 125.2 |
+
+Training ended at train loss 0.0477 and eval loss 0.0336 (eval perplexity 1.034), with
+18.5M trainable parameters out of 1.56B (1.18%). A 100-step trial of the same config
+(about 4.5 minutes) already reached 68.4% execution match.
+
+How far to trust these numbers:
+
+- It is a single run with one seed on 200 test rows, so differences of a few points
+  are within noise.
+- Execution match was scored on 191 rows for the base model and 188 for the merged
+  one, not on exactly the same rows, because the synthetic databases are seeded with
+  literals from the prediction as well as the reference. Exact match and test loss use
+  all 200 rows for both models.
+- Tokens / second is a rough single-pass measurement, not a controlled speed test.
+- Library versions on Colab: torch 2.14.1, transformers 5.24.1, peft 0.22.0,
+  bitsandbytes 0.50.2.
+
+Not done yet: this run had W&B tracking off, so no loss curves are published (W&B
+logging has only been exercised in offline mode), and `lora-push` has never uploaded to
+the Hub (only its model card is tested). The adapter from this run is not published.
 
 ## Swapping the domain
 
