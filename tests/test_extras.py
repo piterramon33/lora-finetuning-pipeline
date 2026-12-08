@@ -40,6 +40,16 @@ def test_model_card_has_front_matter_settings_and_benchmark():
     assert "4-bit NF4 (bitsandbytes)" in card
     assert "| Execution match | 10.0% | 80.0% |" in card
     assert "Valid SQL" not in card  # metric missing from this metrics file
+    assert "rows whose reference query runs" not in card  # no scored-row count either
+
+
+def test_model_card_states_how_many_rows_execution_match_used():
+    metrics = {
+        "base": {"execution_match": 0.5, "execution_scored": 188},
+        "merged": {"execution_match": 0.8, "execution_scored": 188},
+        "num_samples": 200,
+    }
+    assert "measured on the 188 rows" in model_card(Config(), None, metrics)
 
 
 def test_model_card_without_results_omits_benchmark():

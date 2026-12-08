@@ -90,6 +90,14 @@ def model_card(cfg: Config, summary: dict | None, metrics: dict | None) -> str:
                     f"| {label} | {fmt.format(metrics['base'][key])} "
                     f"| {fmt.format(metrics['merged'][key])} |"
                 )
+        scored = metrics["merged"].get("execution_scored")
+        if scored is not None and scored == metrics["base"].get("execution_scored"):
+            lines += [
+                "",
+                f"Execution match and valid SQL are measured on the {scored} rows whose "
+                "reference query runs and returns rows on synthetic SQLite databases; the "
+                "other metrics use every row.",
+            ]
     lines += [
         "",
         "## Usage",
