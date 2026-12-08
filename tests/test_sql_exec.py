@@ -56,6 +56,38 @@ def test_runaway_query_is_aborted():
     assert run_query(conn, cross_join) is None
 
 
+def test_scored_rows_do_not_depend_on_the_prediction():
+    rows = [
+        {"context": SCHEMA, "response": REFERENCE},
+        {"context": SCHEMA, "response": 'SELECT name FROM head WHERE state = "texas"'},
+        {"context": SCHEMA, "response": "SELECT name FROM head WHERE age > 5 AND age < 5"},  # never returns rows
+        {"context": SCHEMA, "response": "SELECT missing_column FROM head"},  # fails on SQLite
+    ]
+    prediction_sets = [
+        [r["response"] for r in rows],
+        ['SELECT name FROM head WHERE state = "ohio" AND age = 7'] * 4,
+        ["this is not sql"] * 4,
+        ["SELECT name FROM head WHERE age > 5 OR age = 12345"] * 4,
+    ]
+    scored = [
+        [score_prediction(p, r["response"], r["context"])["reference_ok"] for p, r in zip(preds, rows)]
+        for preds in prediction_sets
+    ]
+    assert scored == [[True, True, False, False]] * 4
+
+
+def test_three_filter_reference_counts_the_same_for_both_models():
+    # Real benchmark row that the old scorer counted for one model and not the other.
+    schema = "CREATE TABLE table_name_45 (area VARCHAR, name VARCHAR, gender VARCHAR, decile VARCHAR)"
+    reference = (
+        'SELECT area FROM table_name_45 WHERE gender = "coed" AND decile = "9" AND name = "kaharoa school"'
+    )
+    base = "SELECT area FROM table_name_45 WHERE name = 'kaharoa' AND gender IN ('male', 'female') AND decile = '9'"
+    merged = 'SELECT area FROM table_name_45 WHERE gender = "coed" AND decile = 9 AND name = "kaharoa"'
+    counted = {score_prediction(p, reference, schema)["reference_ok"] for p in (base, merged)}
+    assert len(counted) == 1
+
+
 def test_execution_scores_skips_rows_whose_reference_fails():
     rows = [
         {"context": SCHEMA, "response": REFERENCE},

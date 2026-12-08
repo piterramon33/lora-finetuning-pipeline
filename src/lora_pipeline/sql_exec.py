@@ -8,6 +8,9 @@ reference. This credits equivalent queries that exact match rejects, but it is a
 approximation: two different queries can still agree on small synthetic data. To
 make that rarer, every example is scored on several databases and has to match
 on all of them.
+
+Whether an example is scored at all is decided on databases seeded from the
+reference alone, so the scored set is the same for every model being compared.
 """
 
 from __future__ import annotations
@@ -118,33 +121,55 @@ def _comparable(rows: list[tuple], ordered: bool) -> list:
     return normalized if ordered else sorted(normalized, key=repr)
 
 
+def _run_both(context: str, queries: list[str], seed: int, reference: str, predicted_sql: str):
+    """(reference rows, prediction rows) on one database; each is None if its query failed."""
+    conn = build_database(context, queries, seed)
+    try:
+        return run_query(conn, reference), run_query(conn, predicted_sql)
+    finally:
+        conn.close()
+
+
 def score_prediction(prediction: str, reference: str, context: str) -> dict:
-    """Returns {"reference_ok", "valid", "match"} for one example."""
+    """Returns {"reference_ok", "valid", "match"} for one example.
+
+    `reference_ok` depends only on the reference and the schema, never on the
+    prediction, so every model is scored on the same examples.
+    """
     predicted_sql = extract_sql(prediction)
     ordered = "order by" in reference.lower()
     base_seed = zlib.crc32(reference.encode())
+    excluded = {"reference_ok": False, "valid": False, "match": False}
     result = {"reference_ok": True, "valid": True, "match": True}
+
+    def compare(expected: list[tuple], actual: list[tuple] | None) -> None:
+        if actual is None:
+            result["valid"] = result["match"] = False
+        elif _comparable(expected, ordered) != _comparable(actual, ordered):
+            result["match"] = False
+
+    # Databases seeded from the reference alone decide whether the example counts.
     informative = False  # did the reference return any rows on any database?
     for i in range(N_DATABASES):
         try:
-            conn = build_database(context, [reference, predicted_sql], base_seed + i)
+            expected, actual = _run_both(context, [reference], base_seed + i, reference, predicted_sql)
         except sqlite3.Error:
-            return {"reference_ok": False, "valid": False, "match": False}
-        try:
-            expected = run_query(conn, reference)
-            actual = run_query(conn, predicted_sql)
-        finally:
-            conn.close()
+            return excluded
         if expected is None:
-            return {"reference_ok": False, "valid": actual is not None, "match": False}
-        if actual is None:
-            return {"reference_ok": True, "valid": False, "match": False}
+            return excluded
         informative = informative or bool(expected)
-        if _comparable(expected, ordered) != _comparable(actual, ordered):
-            result["match"] = False
+        compare(expected, actual)
     if not informative:
         # A reference that never selects anything cannot tell right from wrong.
-        return {"reference_ok": False, "valid": True, "match": False}
+        return excluded
+
+    # Databases that also hold the prediction's literals catch wrong filters.
+    for i in range(N_DATABASES):
+        expected, actual = _run_both(
+            context, [reference, predicted_sql], base_seed + i, reference, predicted_sql
+        )
+        if expected is not None:  # a reference that fails here says nothing; skip the database
+            compare(expected, actual)
     return result
 
 

@@ -119,11 +119,12 @@ if the benchmark has been run, the base-vs-fine-tuned table.
   same greedy decoding, so the comparison isolates the fine-tune from quantization.
 - **Merging.** The adapter is merged into unquantized weights, not the 4-bit ones.
 - **Execution match is the headline metric.** The dataset has schemas but no rows, so
-  [sql_exec.py](src/lora_pipeline/sql_exec.py) builds four small SQLite databases per
-  example, seeded with the literals from the queries, and counts a prediction as correct
-  when it returns the same rows as the reference on all of them. Examples whose
-  reference fails on SQLite or never returns a row are left out (`execution_scored` in
-  `metrics.json` is how many were counted). Model output runs read-only and with a step
+  [sql_exec.py](src/lora_pipeline/sql_exec.py) builds eight small SQLite databases per
+  example: four seeded with the literals from the reference query and four that also
+  hold the prediction's literals. A prediction is correct when it returns the same rows
+  as the reference on all of them. Examples whose reference fails on SQLite or never
+  returns a row on the reference-only databases are left out, so every model is scored
+  on the same examples (`execution_scored` in `metrics.json` is how many were counted). Model output runs read-only and with a step
   limit. It is an approximation: a wrong query can occasionally agree with the
   reference on synthetic data.
 - **Exact match is strict.** It compares normalized SQL strings, so an equivalent query
@@ -138,25 +139,27 @@ gradient accumulation 2), about 32 minutes of training.
 
 | Metric (200 held-out test rows) | Base | Fine-tuned (merged) |
 |---|---|---|
-| Execution match | 52.4% | 79.3% |
+| Execution match (188 scored rows) | 53.2% | 79.3% |
 | Exact match | 48.0% | 72.0% |
-| Valid SQL | 96.3% | 97.9% |
+| Valid SQL (188 scored rows) | 97.3% | 98.4% |
 | Test loss | 0.3100 | 0.0452 |
 | Perplexity | 1.363 | 1.046 |
 | Tokens / second | 107.1 | 125.2 |
 
 Training ended at train loss 0.0477 and eval loss 0.0336 (eval perplexity 1.034), with
-18.5M trainable parameters out of 1.56B (1.18%). A 100-step trial of the same config
-(about 4.5 minutes) already reached 68.4% execution match.
+18.5M trainable parameters out of 1.56B (1.18%).
 
 How far to trust these numbers:
 
 - It is a single run with one seed on 200 test rows, so differences of a few points
   are within noise.
-- Execution match was scored on 191 rows for the base model and 188 for the merged
-  one, not on exactly the same rows, because the synthetic databases are seeded with
-  literals from the prediction as well as the reference. Exact match and test loss use
-  all 200 rows for both models.
+- Execution match and valid SQL are computed on the 188 rows whose reference query
+  runs on SQLite and returns rows; both models are scored on the same 188. Exact match
+  and test loss use all 200 rows.
+- The execution and valid-SQL figures were re-scored offline from the run's saved
+  predictions, not from a new run. The scorer used during the run let the prediction
+  influence which rows counted (191 for the base model, 188 for the merged one, giving
+  52.4% and 79.3%); that is fixed in [sql_exec.py](src/lora_pipeline/sql_exec.py).
 - Tokens / second is a rough single-pass measurement, not a controlled speed test.
 - Library versions on Colab: torch 2.14.1, transformers 5.24.1, peft 0.22.0,
   bitsandbytes 0.50.2.
