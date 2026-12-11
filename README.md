@@ -165,8 +165,11 @@ How far to trust these numbers:
   bitsandbytes 0.50.2.
 
 Not done yet: this run had W&B tracking off, so no loss curves are published (W&B
-logging has only been exercised in offline mode), and `lora-push` has never uploaded to
-the Hub (only its model card is tested). The adapter from this run is not published.
+logging has only been exercised in offline mode).
+
+The adapter from this run is published with `lora-push` at
+[`pedromramon3333/qwen2.5-1.5b-text-to-sql-lora`](https://huggingface.co/pedromramon3333/qwen2.5-1.5b-text-to-sql-lora).
+Loading it back from the Hub has not been tested.
 
 ## Swapping the domain
 
