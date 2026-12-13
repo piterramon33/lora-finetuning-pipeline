@@ -133,9 +133,11 @@ if the benchmark has been run, the base-vs-fine-tuned table.
 ## Results
 
 One run of the [Colab notebook](notebooks/lora_finetuning_colab.ipynb) on a Tesla T4
-(16 GB) with the notebook's default settings: `Qwen/Qwen2.5-1.5B-Instruct` in 4-bit,
-`r=16`, `alpha=32`, 12,000 cleaned rows, 1 epoch (688 optimizer steps, batch 8 x
-gradient accumulation 2), about 32 minutes of training.
+(16 GB): `Qwen/Qwen2.5-1.5B-Instruct` in 4-bit, `r=16`, `alpha=32`, 12,000 cleaned
+rows, 1 epoch (688 optimizer steps, batch 8 x gradient accumulation 2), about 32
+minutes of training. That batch size produced two recovered out-of-memory warnings on
+the T4, so the default is now batch 4 x accumulation 4 (same effective batch); the
+numbers below are from the 8 x 2 run.
 
 | Metric (200 held-out test rows) | Base | Fine-tuned (merged) |
 |---|---|---|

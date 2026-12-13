@@ -34,8 +34,8 @@ train:
   epochs: 1
   max_steps: -1                        # > 0 overrides epochs
   learning_rate: 2.0e-4
-  batch_size: 8
-  grad_accum: 2
+  batch_size: 4                        # 8 fits a 16 GB T4 only just (OOM warnings)
+  grad_accum: 4                        # effective batch = batch_size * grad_accum
   warmup_steps: 0.03                   # float < 1 = fraction of total steps
   weight_decay: 0.0
   logging_steps: 10

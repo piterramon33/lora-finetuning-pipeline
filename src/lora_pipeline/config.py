@@ -58,8 +58,8 @@ class TrainConfig:
     epochs: float = 1.0
     max_steps: int = -1
     learning_rate: float = 2e-4
-    batch_size: int = 8
-    grad_accum: int = 2
+    batch_size: int = 4
+    grad_accum: int = 4
     warmup_steps: float = 0.03
     weight_decay: float = 0.0
     logging_steps: int = 10
