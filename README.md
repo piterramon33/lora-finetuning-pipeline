@@ -86,14 +86,25 @@ lora-benchmark --config configs/smoke.yaml
 
 ### Compare ranks
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/piterramon33/lora-finetuning-pipeline/blob/main/notebooks/lora_rank_sweep_colab.ipynb)
+
 ```bash
-lora-sweep --ranks 8 16 32            # alpha = 2 x rank by default (--alpha-ratio)
+lora-sweep --ranks 8 16 32               # alpha = 2 x rank by default (--alpha-ratio)
+lora-sweep --ranks 4 8 16 32 --benchmark # also merge and score each rank
 ```
 
 Trains one adapter per rank into `outputs/sweep/r<rank>/` and writes
 `outputs/sweep/summary.md` with trainable parameters, train loss and eval loss for each.
+Eval loss is already 0.034 at `r=16` on this task, so it is unlikely to separate the
+ranks by much; `--benchmark` merges each adapter, scores it on the held-out test rows (execution match,
+exact match, valid SQL), saves its predictions and deletes the merged copy. The base
+model is not re-scored, since it is the same for every rank.
 With W&B on, the runs are named `sweep-r<rank>-a<alpha>` so the curves can be overlaid.
-To benchmark the winner, set that rank in the config and run the normal steps.
+
+[notebooks/lora_rank_sweep_colab.ipynb](notebooks/lora_rank_sweep_colab.ipynb) runs
+ranks 4, 8, 16 and 32 with `--benchmark` and the main notebook's settings, about 40
+minutes per rank on a T4, and downloads the summary and predictions. It has not been
+run on a GPU yet.
 
 ### Publish the adapter
 

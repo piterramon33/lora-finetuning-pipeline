@@ -16,6 +16,9 @@ def test_sweep_configs_keep_scale_and_separate_outputs():
     assert [(r.lora.r, r.lora.alpha) for r in runs] == [(8, 16), (32, 64)]
     assert [r.train.output_dir for r in runs] == ["outputs/sweep/r8", "outputs/sweep/r32"]
     assert runs[0].wandb.run_name == "sweep-r8-a16"
+    assert [r.benchmark.merged_dir for r in runs] == [
+        "outputs/sweep/r8/merged", "outputs/sweep/r32/merged",
+    ]
     assert (cfg.lora.r, cfg.train.output_dir) == (16, "outputs/adapter")  # original untouched
 
 
@@ -26,6 +29,19 @@ def test_sweep_table_marks_best_eval_loss():
     ])
     rows = table.splitlines()[2:]
     assert "(best)" not in rows[0] and "0.6000 (best)" in rows[1]
+    assert "Execution match" not in table  # sweep run without --benchmark
+
+
+def test_sweep_table_with_benchmark_marks_best_execution_match():
+    scores = {"exact_match": 0.7, "valid_sql": 0.98, "execution_scored": 188, "num_samples": 200}
+    table = to_markdown([
+        {"r": 8, "alpha": 16, **SUMMARY, **scores, "execution_match": 0.81},
+        {"r": 16, "alpha": 32, **SUMMARY, **scores, "execution_match": 0.79},
+    ])
+    rows = table.splitlines()
+    assert "Execution match" in rows[0]
+    assert "81.0% (best)" in rows[2] and "(best)" not in rows[3].split("|")[7]
+    assert "188 scored rows of 200 test rows" in table
 
 
 def test_model_card_has_front_matter_settings_and_benchmark():
